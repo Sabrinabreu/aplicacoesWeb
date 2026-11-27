@@ -102,7 +102,7 @@ const Header: React.FC = () => {
   return (
     <header className="sticky z-50 top-0 w-full bg-primary/80">
       <div className="container mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <Link href="/" className="text-2xl font-extrabold tracking-tight text-secondary/80 hover:text-accent transition-colors">
+        <Link href="/galeria" className="text-2xl font-extrabold tracking-tight text-secondary/80 hover:text-accent transition-colors">
           ACERVO
         </Link>
 

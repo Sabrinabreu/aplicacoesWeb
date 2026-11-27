@@ -21,10 +21,15 @@ export const ImageCard: React.FC<ImageCardProps> = ({
     .filter(Boolean)
     .slice(0, 3);
 
+  function openFull() {
+    if (src) window.open(src, '_blank')
+  }
+
+
   return (
     <div className="group relative bg-surface rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-border">
       {/* Imagem */}
-      <div className="relative overflow-hidden h-52">
+      <div className="relative overflow-hidden h-52" onClick={openFull}>
         <img
           src={src}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

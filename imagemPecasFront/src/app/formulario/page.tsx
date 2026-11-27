@@ -1,12 +1,14 @@
 'use client'
 
 import { Template } from '@/components'
-import { useImageService } from '@/resources/image/image.service'
 import { useState, useRef, DragEvent, ChangeEvent } from 'react'
 import Link from 'next/link'
 
+const MAX_SIZE_MB = 4
+const MAX_LEN = 50
+const ACCEPTED = ['image/png', 'image/jpeg', 'image/gif']
+
 export default function FormularioPage() {
-  const service = useImageService()
   const inputRef = useRef<HTMLInputElement>(null)
 
   const [file, setFile] = useState<File | null>(null)
@@ -24,14 +26,20 @@ export default function FormularioPage() {
 
   function pickFile(f: File | null) {
     if (!f) return
-    if (!['image/png', 'image/jpeg', 'image/gif'].includes(f.type)) {
+
+    if (!ACCEPTED.includes(f.type)) {
       setFeedback({ type: 'err', msg: 'Formato inválido. Use PNG, JPEG ou GIF.' })
       return
     }
+    if (f.size > MAX_SIZE_MB * 1024 * 1024) {
+      setFeedback({ type: 'err', msg: `Arquivo maior que ${MAX_SIZE_MB} MB.` })
+      return
+    }
+
     setFile(f)
     setPreview(URL.createObjectURL(f))
     setFeedback(null)
-    if (!name) setName(f.name.replace(/\.[^/.]+$/, ''))
+    if (!name) setName(f.name.replace(/\.[^/.]+$/, '').slice(0, MAX_LEN))
   }
 
   function onDrop(e: DragEvent<HTMLDivElement>) {
@@ -49,18 +57,43 @@ export default function FormularioPage() {
   }
 
   async function submit() {
-    if (!file || !name) {
-      setFeedback({ type: 'err', msg: 'Escolha uma imagem e defina um nome.' })
-      return
-    }
-    setSaving(true)
     setFeedback(null)
+
+    if (!file) {
+      setFeedback({ type: 'err', msg: 'Selecione uma imagem.' }); return
+    }
+    if (!name.trim()) {
+      setFeedback({ type: 'err', msg: 'Informe um nome.' }); return
+    }
+    if (name.length > MAX_LEN) {
+      setFeedback({ type: 'err', msg: `Nome deve ter no máximo ${MAX_LEN} caracteres.` }); return
+    }
+    if (tags.length === 0) {
+      setFeedback({ type: 'err', msg: 'Informe ao menos uma tag.' }); return
+    }
+    if (tags.some((t) => t.length > MAX_LEN)) {
+      setFeedback({ type: 'err', msg: `Cada tag deve ter no máximo ${MAX_LEN} caracteres.` }); return
+    }
+
+    setSaving(true)
     try {
-      await service.salvar(file, name, tags)
+      // SIMULAÇÃO LOCAL 
+      await new Promise((r) => setTimeout(r, 600))
+
+      const stored = JSON.parse(localStorage.getItem('_mock_images') ?? '[]')
+      stored.push({
+        name: name.trim(),
+        tags,
+        size: file.size,
+        type: file.type,
+        createdAt: new Date().toISOString(),
+      })
+      localStorage.setItem('_mock_images', JSON.stringify(stored))
+
       setFeedback({ type: 'ok', msg: 'Peça cadastrada com sucesso!' })
       setFile(null); setPreview(''); setName(''); setTagsInput('')
-    } catch (e) {
-      setFeedback({ type: 'err', msg: 'Falha ao cadastrar. Verifique o back.' })
+    } catch (e: any) {
+      setFeedback({ type: 'err', msg: e.message ?? 'Falha ao cadastrar.' })
     } finally {
       setSaving(false)
     }
@@ -68,7 +101,6 @@ export default function FormularioPage() {
 
   return (
     <Template>
-      {/* Cabeçalho da página */}
       <section className="mb-10">
         <div className="flex items-center gap-3 text-sm text-foreground/50 mb-2">
           <Link href="/galeria" className="hover:text-accent transition-colors">← Voltar pra galeria</Link>
@@ -82,7 +114,7 @@ export default function FormularioPage() {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        {/* Coluna esquerda — preview grande */}
+        {/* Preview */}
         <div className="lg:col-span-3 space-y-4">
           <div
             onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
@@ -109,7 +141,7 @@ export default function FormularioPage() {
                   ✕
                 </button>
                 <div className="absolute bottom-3 left-3 bg-black/60 text-white text-xs px-3 py-1.5 rounded-full backdrop-blur-sm">
-                  {file?.name} • {file ? Math.round(file.size / 1024) : 0} KB
+                  {file?.name} • {file ? (file.size / 1024 / 1024).toFixed(2) : 0} MB
                 </div>
               </>
             ) : (
@@ -121,36 +153,39 @@ export default function FormularioPage() {
                   </svg>
                 </div>
                 <p className="font-semibold text-foreground">Arraste uma imagem aqui</p>
-                <p className="text-sm text-foreground/50 mt-1">ou clique pra escolher do dispositivo</p>
-                <p className="text-xs text-foreground/40 mt-3">PNG, JPEG ou GIF</p>
+                <p className="text-sm text-foreground/50 mt-1">ou clique pra escolher</p>
+                <p className="text-xs text-foreground/40 mt-3">PNG, JPEG ou GIF · máx. {MAX_SIZE_MB} MB</p>
               </div>
             )}
           </div>
           <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/gif" className="hidden" onChange={onFileInput} />
         </div>
 
-        {/* Coluna direita — form */}
+        {/* Form */}
         <div className="lg:col-span-2 space-y-5">
           <div className="bg-surface border border-border rounded-3xl p-6 shadow-sm">
             <label className="block text-sm font-semibold text-foreground mb-2">
-              Nome da imagem
+              Nome da Imagem <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Vaso de cerâmica azul"
+              maxLength={MAX_LEN}
+              placeholder="Ex: Processador Intel"
               className="w-full border border-border bg-background text-foreground px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 placeholder:text-foreground/40"
             />
+            <p className="text-xs text-foreground/40 mt-1">{name.length}/{MAX_LEN}</p>
 
             <label className="block text-sm font-semibold text-foreground mt-5 mb-2">
-              Tags <span className="text-foreground/40 font-normal">(separe por vírgula)</span>
+              Tags <span className="text-red-500">*</span>{' '}
+              <span className="text-foreground/40 font-normal">(separe por vírgula)</span>
             </label>
             <input
               type="text"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
-              placeholder="cerâmica, azul, artesanal"
+              placeholder="processador, geração 12"
               className="w-full border border-border bg-background text-foreground px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 placeholder:text-foreground/40"
             />
 
@@ -185,15 +220,11 @@ export default function FormularioPage() {
 
           <button
             onClick={submit}
-            disabled={saving || !file || !name}
+            disabled={saving || !file || !name.trim() || tags.length === 0}
             className="w-full bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed text-secondary font-semibold px-6 py-3.5 rounded-2xl transition-colors shadow-sm"
           >
             {saving ? 'Salvando…' : 'Cadastrar peça'}
           </button>
-
-          <p className="text-xs text-center text-foreground/40">
-            A imagem será enviada para o acervo e ficará disponível na galeria.
-          </p>
         </div>
       </div>
     </Template>
