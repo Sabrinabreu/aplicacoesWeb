@@ -7,6 +7,14 @@
   --primary: #155E75;
   --secondary: #CFFAFE;
   --accent: #D79523;
+
+  --surface: #FFFFFF;
+  --surface-muted: #F1F5F9;
+  --border: #E2E8F0;
+
+  /* header/footer */
+  --chrome: #155E75;
+  --chrome-foreground: #F0FDFF;
 }
 
 @theme inline {
@@ -15,17 +23,28 @@
   --color-primary: var(--primary);
   --color-secondary: var(--secondary);
   --color-accent: var(--accent);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 :root.dark {
-    --background: #0F121A;
-    --foreground: #ededed;
-    
-    --primary: #4D7B89;
-    --secondary: #0891B2;
-    --accent: #D79523;
+  --background: #0F121A;
+  --foreground: #ededed;
+
+  --primary: #155E75;
+  --secondary: #CFFAFE;
+  --accent: #D79523;
+
+  --surface: #1A1F2E;
+  --surface-muted: #232A3D;
+  --border: #2E3650;
+
+  /* header/footer */
+  --chrome: #0B3A47;
+  --chrome-foreground: #E0F7FA;
 }
 
 body {

@@ -13,3 +13,4 @@ public interface ImageService {
 
     List<Image> search(ImageExtension extension, String query);
 }
+
